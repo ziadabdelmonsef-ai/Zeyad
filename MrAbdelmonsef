@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>معمل إنجنستين للفيزياء - الفصل الأول</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Study Palette -->
+    <!-- Application Structure Plan: تم تصميم التطبيق كهيكل موضوعي تفاعلي من 4 أقسام رئيسية بدلاً من التنسيق الخطي للمذكرة. 1) لوحة المفاهيم الأساسية: لتقديم الأبطال الثلاثة (الجهد، التيار، المقاومة) مع مختبر تفاعلي. 2) مقارنة توصيل المقاومات: لوضع التوالي والتوازي وجهًا لوجه مع مُنشئ دوائر تفاعلي. 3) الدوائر المعقدة: لشرح قانون أوم للدائرة المغلقة وقوانين كيرشوف من خلال تبويبات ورسوم بيانية تفاعلية. 4) صندوق الأدوات: آلة حاسبة للقوانين كأداة عملية. هذا الهيكل يبني الفهم تدريجيًا من المفهوم إلى التطبيق، ويحول القراءة السلبية إلى استكشاف نشط، مما يعزز الفهم العميق للمادة. -->
+    <!-- Visualization & Content Choices: 1. قانون أوم: الهدف: استكشاف العلاقة. الطريقة: منزلقات تفاعلية (HTML) ومخرجات نصية ديناميكية. التفاعل: يغير المستخدم V و R ليرى I الناتج لحظيًا. التبرير: يجعل الصيغة المجردة ملموسة. 2. توصيل المقاومات: الهدف: مقارنة التغير. الطريقة: مخطط أعمدة ديناميكي (Chart.js) يوضح المقاومة المكافئة. التفاعل: أزرار لإضافة مقاومات في كل وضع لتحديث المخطط. التبرير: يوضح بصريًا الفرق الهائل في سلوك المقاومة المكافئة. 3. الدائرة المغلقة: الهدف: إظهار الاتجاه. الطريقة: مخطط خطي (Chart.js) يربط جهد الطرف (V) بالتيار (I). التفاعل: منزلق لتغيير المقاومة الخارجية وتحديث النقطة الحالية على المنحنى. التبرير: يصور بوضوح مفهوم "هبوط الجهد". 4. الرسوم التخطيطية للدوائر: الهدف: تنظيم وشرح. الطريقة: HTML/CSS. التفاعل: تأثيرات بسيطة عند المرور. التبرير: بديل واضح وبسيط لـ SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 40vh;
+            max-height: 400px;
+        }
+        .active-nav {
+            background-color: #F97316;
+            color: white;
+        }
+        .inactive-nav {
+            background-color: #E5E7EB;
+            color: #1F2937;
+        }
+        .tab-content {
+            display: none;
+        }
+        .active-tab {
+            display: block;
+        }
+        .tab-btn.active {
+            border-bottom: 2px solid #F97316;
+            color: #F97316;
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-slate-800">
+
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold text-slate-800">
+                <span class="text-orange-500">Enginestein</span> Lab ⚡
+            </h1>
+            <div class="hidden md:flex space-x-2 lg:space-x-4">
+                <a href="#concepts" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-orange-500 hover:text-white transition-colors">المفاهيم الأساسية</a>
+                <a href="#connections" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-orange-500 hover:text-white transition-colors">توصيل المقاومات</a>
+                <a href="#circuits" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-orange-500 hover:text-white transition-colors">الدوائر المعقدة</a>
+                <a href="#toolbox" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-orange-500 hover:text-white transition-colors">صندوق الأدوات</a>
+            </div>
+            <div class="md:hidden">
+                <select id="mobile-nav" class="bg-gray-200 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-orange-500 focus:border-orange-500 block w-full p-2.5">
+                    <option value="#home">اختر قسمًا</option>
+                    <option value="#concepts">المفاهيم الأساسية</option>
+                    <option value="#connections">توصيل المقاومات</option>
+                    <option value="#circuits">الدوائر المعقدة</option>
+                    <option value="#toolbox">صندوق الأدوات</option>
+                </select>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+
+        <section id="home" class="text-center my-12">
+             <h2 class="text-3xl md:text-4xl font-bold mb-4">أهلاً بك في معمل <span class="text-orange-500">Enginestein</span> للفيزياء</h2>
+            <p class="text-lg text-slate-600 max-w-3xl mx-auto">هنا، سنحول مفاهيم الكهرباء المعقدة إلى مغامرة ممتعة وتجارب تفاعلية. استعد لفك شفرة أهم أسرار الفصل الأول في الفيزياء!</p>
+        </section>
+
+        <section id="concepts" class="py-12">
+            <h2 class="text-2xl md:text-3xl font-bold text-center mb-2">1. المفاهيم الأساسية: أبطال ساحة المعركة الكهربية</h2>
+            <p class="text-center text-slate-600 mb-10 max-w-3xl mx-auto">قبل أن نحل أي مسألة، يجب أن نتعرف على الأبطال الثلاثة الذين يحكمون عالم الكهرباء. فهمك لهذه الشخصيات هو مفتاحك السري لحل أي لغز في الدوائر الكهربية.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow">
+                    <h3 class="text-2xl font-bold mb-3 text-blue-500">فرق الجهد (V)</h3>
+                    <p class="text-slate-600 mb-4">هو **"الزقّة"** أو القوة الجبارة اللي بتدفع جيش الشحنات عشان يتحرك. تخيله زي الشخص القوي اللي بيزق عربية عطلانة.</p>
+                    <p class="font-mono bg-slate-100 p-2 rounded">V = W / Q</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow">
+                    <h3 class="text-2xl font-bold mb-3 text-green-500">التيار (I)</h3>
+                    <p class="text-slate-600 mb-4">هو **"السريان"** أو جيش الإلكترونات النشيط اللي بيمشي في السلك عشان يقوم بالشغل. تخيله زي الركاب اللي جوه العربية.</p>
+                     <p class="font-mono bg-slate-100 p-2 rounded">I = Q / t</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow">
+                    <h3 class="text-2xl font-bold mb-3 text-red-500">المقاومة (R)</h3>
+                    <p class="text-slate-600 mb-4">هي **"المُعاكسة"** أو الوحش اللي بيعترض طريق التيار. تخيلها زي المطب العملاق اللي بيصعّب حركة العربية.</p>
+                     <p class="font-mono bg-slate-100 p-2 rounded">R = V / I</p>
+                </div>
+            </div>
+
+            <div class="mt-16 bg-white p-6 rounded-lg shadow-lg">
+                <h3 class="text-2xl font-bold text-center mb-6">مختبر قانون أوم التفاعلي</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <div>
+                            <label for="voltage-slider" class="block mb-2 font-medium">فرق الجهد (V): <span id="voltage-value" class="font-bold text-blue-500">6</span> V</label>
+                            <input id="voltage-slider" type="range" min="1" max="24" value="6" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div class="mt-4">
+                            <label for="resistance-slider" class="block mb-2 font-medium">المقاومة (R): <span id="resistance-value" class="font-bold text-red-500">3</span> Ω</label>
+                            <input id="resistance-slider" type="range" min="1" max="12" value="3" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                    <div class="text-center bg-stone-100 p-8 rounded-lg">
+                        <p class="text-lg">شدة التيار الناتجة (I) هي:</p>
+                        <p id="current-result" class="text-5xl font-bold text-green-500 my-4">2.00 A</p>
+                        <p class="text-sm text-slate-500">I = V / R</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="connections" class="py-12">
+            <h2 class="text-2xl md:text-3xl font-bold text-center mb-2">2. توصيل المقاومات: سر لمبات البيت وزينة رمضان</h2>
+            <p class="text-center text-slate-600 mb-10 max-w-3xl mx-auto">ليه لما لمبة بتتحرق في البيت، الباقي بيفضل شغال، لكن في فرع الزينة، الفرع كله بيطفي؟ السر في "خريطة الطريق" اللي الكهربا بتمشي عليها. تعال نقارن بين الطريقتين.</p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Series Connection -->
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold mb-4">التوصيل على التوالي (Series)</h3>
+                    <p class="mb-4 text-slate-600">الفكرة: طريق إجباري واحد، وكل الأجهزة عبارة عن **كباري ورا بعض** على نفس الطريق.</p>
+                    <ul class="space-y-3 list-disc list-inside text-slate-700">
+                        <li>التيار (I): <span class="font-semibold">ثابت</span> لا يتجزأ.</li>
+                        <li>فرق الجهد (V): <span class="font-semibold">يتجزأ</span> على المقاومات.</li>
+                        <li>المقاومة الكلية (Rₑ): <span class="font-semibold">تزيد</span> وتساوي مجموعهم. <code class="bg-slate-100 rounded px-1">Rₑ = R₁ + R₂</code></li>
+                    </ul>
+                </div>
+                <!-- Parallel Connection -->
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold mb-4">التوصيل على التوازي (Parallel)</h3>
+                    <p class="mb-4 text-slate-600">الفكرة: طريق سريع رئيسي، وكل جهاز له **مخرج (Exit) خاص بيه**.</p>
+                    <ul class="space-y-3 list-disc list-inside text-slate-700">
+                        <li>التيار (I): <span class="font-semibold">يتجزأ</span> على الفروع.</li>
+                        <li>فرق الجهد (V): <span class="font-semibold">ثابت</span> على كل الفروع.</li>
+                        <li>المقاومة الكلية (Rₑ): <span class="font-semibold">تقل</span> وتكون أصغر من أصغر مقاومة. <code class="bg-slate-100 rounded px-1">1/Rₑ = 1/R₁ + 1/R₂</code></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-16 bg-white p-6 rounded-lg shadow-lg">
+                <h3 class="text-2xl font-bold text-center mb-6">مُنشئ الدوائر التفاعلي</h3>
+                <div class="flex justify-center items-center gap-4 mb-6">
+                    <button id="add-series" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">أضف مقاومة (توالي)</button>
+                    <button id="add-parallel" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition">أضف مقاومة (توازي)</button>
+                     <button id="reset-circuits" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition">إعادة ضبط</button>
+                </div>
+                <div class="chart-container mx-auto">
+                    <canvas id="connections-chart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="circuits" class="py-12">
+            <h2 class="text-2xl md:text-3xl font-bold text-center mb-2">3. الدوائر المعقدة: قانون أوم للدائرة المغلقة وكيرشوف</h2>
+             <p class="text-center text-slate-600 mb-10 max-w-3xl mx-auto">لما الدوائر بتتعقد وبيبقى فيها أكتر من بطارية أو بتبقى متشابكة، بنحتاج قوانين أقوى. هنا بيجي دور قانون أوم للدائرة المغلقة وقوانين كيرشوف عشان يحلوا أي لغز.</p>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="border-b border-gray-200">
+                    <nav class="-mb-px flex space-x-4" aria-label="Tabs">
+                        <button class="tab-btn active whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm" data-tab="closed-circuit">قانون أوم للدائرة المغلقة</button>
+                        <button class="tab-btn whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm" data-tab="kirchhoff">قوانين كيرشوف</button>
+                    </nav>
+                </div>
+                
+                <div id="closed-circuit" class="tab-content active-tab pt-6">
+                    <h4 class="text-xl font-bold mb-3">قانون أوم للدائرة المغلقة</h4>
+                    <p class="text-slate-600 mb-4">الحقيقة إن أي بطارية ليها "مقاومة داخلية" (r) بتستهلك جزء من طاقتها. القانون ده بياخد المقاومة دي في الحسبان. الـ EMF هي طاقة البطارية وهي فريش، لكن الـ Potential Difference (V) هو اللي بيوصل للدايرة فعلاً بعد خصم ضريبة المقاومة الداخلية.</p>
+                    <p class="font-mono bg-slate-100 p-2 rounded mb-6">I = Vʙ / (R + r)</p>
+                     <div class="chart-container mx-auto">
+                        <canvas id="voltage-drop-chart"></canvas>
+                    </div>
+                </div>
+
+                <div id="kirchhoff" class="tab-content pt-6">
+                    <h4 class="text-xl font-bold mb-3">قوانين كيرشوف</h4>
+                    <p class="text-slate-600 mb-4">لما قانون أوم العادي ميعرفش يحل الدوائر المتشابكة، بيجي دور "كيرشوف" بقانونين عبقرية:</p>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-stone-50 p-4 rounded-lg border">
+                           <h5 class="font-bold text-lg mb-2">القانون الأول (KCL - قانون النقطة)</h5>
+                           <p>مجموع التيارات اللي داخلة أي نقطة في الدايرة لازم يساوي مجموع التيارات اللي خارجة منها. (مفيش تيار بيضيع).</p>
+                           <p class="font-mono bg-slate-200 p-2 rounded mt-2">ΣI_in = ΣI_out</p>
+                        </div>
+                         <div class="bg-stone-50 p-4 rounded-lg border">
+                           <h5 class="font-bold text-lg mb-2">القانون الثاني (KVL - قانون المسار)</h5>
+                           <p>في أي مسار مغلق في الدايرة، مجموع الـ EMF بتاع البطاريات لازم يساوي مجموع فروق الجهد (V) عبر المقاومات في نفس المسار. (الطاقة مبتضيعش).</p>
+                            <p class="font-mono bg-slate-200 p-2 rounded mt-2">ΣVʙ = Σ(IR)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="toolbox" class="py-12">
+            <h2 class="text-2xl md:text-3xl font-bold text-center mb-2">4. صندوق الأدوات: آلة حاسبة سريعة للقوانين</h2>
+            <p class="text-center text-slate-600 mb-10 max-w-3xl mx-auto">محتاج تحسب حاجة بسرعة؟ استخدم "صندوق العِدّة" ده عشان تحسب أي مجهول في قوانين الفصل الأول الأساسية.</p>
+
+            <div class="bg-white p-6 rounded-lg shadow-lg max-w-xl mx-auto">
+                <div class="mb-4">
+                    <label for="law-selector" class="block text-sm font-medium text-gray-700">اختر القانون:</label>
+                    <select id="law-selector" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm rounded-md">
+                        <option value="ohm">قانون أوم (V=IR)</option>
+                        <option value="power">القدرة الكهربية (P=VI)</option>
+                        <option value="resistance_factors">عوامل المقاومة (R=ρL/A)</option>
+                    </select>
+                </div>
+
+                <div id="calculator-inputs" class="space-y-4"></div>
+
+                <div id="calculator-result" class="mt-6 bg-stone-100 p-4 rounded-lg text-center hidden">
+                    <p class="text-lg">النتيجة:</p>
+                    <p id="result-text" class="text-3xl font-bold text-orange-500"></p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Data
+            const V_BATTERY = 12; // Vʙ for voltage drop chart
+            const R_INTERNAL = 1; // r for voltage drop chart
+
+            // Ohm's Law Interactive Lab
+            const voltageSlider = document.getElementById('voltage-slider');
+            const resistanceSlider = document.getElementById('resistance-slider');
+            const voltageValue = document.getElementById('voltage-value');
+            const resistanceValue = document.getElementById('resistance-value');
+            const currentResult = document.getElementById('current-result');
+
+            function updateOhmsLaw() {
+                const V = parseFloat(voltageSlider.value);
+                const R = parseFloat(resistanceSlider.value);
+                const I = V / R;
+                voltageValue.textContent = V;
+                resistanceValue.textContent = R;
+                currentResult.textContent = I.toFixed(2) + ' A';
+            }
+
+            voltageSlider.addEventListener('input', updateOhmsLaw);
+            resistanceSlider.addEventListener('input', updateOhmsLaw);
+            updateOhmsLaw();
+
+            // Connections Chart
+            const ctxConnections = document.getElementById('connections-chart').getContext('2d');
+            let connectionsChart;
+            let seriesResistors = [];
+            let parallelResistors = [];
+
+            function calculateSeriesReq(resistors) {
+                return resistors.reduce((acc, val) => acc + val, 0);
+            }
+            
+            function calculateParallelReq(resistors) {
+                if (resistors.length === 0) return 0;
+                const sumOfReciprocals = resistors.reduce((acc, val) => acc + (1 / val), 0);
+                return 1 / sumOfReciprocals;
+            }
+
+            function initConnectionsChart() {
+                 if(connectionsChart) {
+                    connectionsChart.destroy();
+                }
+                connectionsChart = new Chart(ctxConnections, {
+                    type: 'bar',
+                    data: {
+                        labels: ['توصيل على التوالي (Series)', 'توصيل على التوازي (Parallel)'],
+                        datasets: [{
+                            label: 'المقاومة المكافئة (Rₑ) بـ Ω',
+                            data: [0, 0],
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.6)',
+                                'rgba(34, 197, 94, 0.6)'
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(34, 197, 94, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'المقاومة (Ω)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'تأثير إضافة مقاومات بقيمة 10Ω'
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function updateConnectionsChart() {
+                const seriesReq = calculateSeriesReq(seriesResistors);
+                const parallelReq = calculateParallelReq(parallelResistors);
+                connectionsChart.data.datasets[0].data = [seriesReq, parallelReq];
+                connectionsChart.update();
+            }
+            
+            document.getElementById('add-series').addEventListener('click', () => {
+                seriesResistors.push(10);
+                updateConnectionsChart();
+            });
+
+            document.getElementById('add-parallel').addEventListener('click', () => {
+                parallelResistors.push(10);
+                updateConnectionsChart();
+            });
+            
+            document.getElementById('reset-circuits').addEventListener('click', () => {
+                seriesResistors = [];
+                parallelResistors = [];
+                updateConnectionsChart();
+            });
+            
+            initConnectionsChart();
+
+            // Voltage Drop Chart
+            const ctxVoltageDrop = document.getElementById('voltage-drop-chart').getContext('2d');
+            const voltageDropChart = new Chart(ctxVoltageDrop, {
+                type: 'line',
+                data: {
+                    labels: Array.from({ length: 11 }, (_, i) => (V_BATTERY / (1 + R_INTERNAL) * i / 10).toFixed(2) + ' A'),
+                    datasets: [{
+                        label: 'جهد الطرف (V)',
+                        data: Array.from({ length: 11 }, (_, i) => {
+                            let current = (V_BATTERY / (1 + R_INTERNAL) * i / 10);
+                            return V_BATTERY - current * R_INTERNAL;
+                        }),
+                        borderColor: 'rgba(249, 115, 22, 1)',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        fill: true,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'التيار المسحوب (I)' }
+                        },
+                        y: {
+                            title: { display: true, text: 'فرق الجهد بين قطبي المصدر (V)' },
+                            beginAtZero: false,
+                            suggestedMax: V_BATTERY + 1
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'هبوط الجهد (Voltage Drop) بزيادة التيار'
+                        }
+                    }
+                }
+            });
+
+            // Tabs for Complex Circuits
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    const tabId = button.dataset.tab;
+                    tabContents.forEach(content => {
+                        if (content.id === tabId) {
+                            content.classList.add('active-tab');
+                        } else {
+                            content.classList.remove('active-tab');
+                        }
+                    });
+                });
+            });
+
+            // Toolbox Calculator
+            const lawSelector = document.getElementById('law-selector');
+            const inputsContainer = document.getElementById('calculator-inputs');
+            const resultContainer = document.getElementById('calculator-result');
+            const resultText = document.getElementById('result-text');
+
+            const laws = {
+                ohm: {
+                    name: "قانون أوم",
+                    formula: "V = I * R",
+                    vars: { V: "الجهد (V)", I: "التيار (A)", R: "المقاومة (Ω)" }
+                },
+                power: {
+                    name: "القدرة الكهربية",
+                    formula: "P = V * I",
+                    vars: { P: "القدرة (W)", V: "الجهد (V)", I: "التيار (A)" }
+                },
+                resistance_factors: {
+                    name: "عوامل المقاومة",
+                    formula: "R = ρ * L / A",
+                    vars: { R: "المقاومة (Ω)", ρ: "المقاومة النوعية (Ω.m)", L: "الطول (m)", A: "المساحة (m²)" }
+                }
+            };
+
+            function renderCalculator() {
+                const selectedLaw = laws[lawSelector.value];
+                inputsContainer.innerHTML = '';
+                resultContainer.style.display = 'none';
+
+                let knownVarsCount = Object.keys(selectedLaw.vars).length - 1;
+                let inputsHtml = '';
+
+                Object.entries(selectedLaw.vars).forEach(([key, label]) => {
+                    inputsHtml += `
+                        <div>
+                            <label for="calc-${key}" class="block text-sm font-medium text-gray-700">${label}</label>
+                            <input type="number" id="calc-${key}" name="${key}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm" placeholder="اتركه فارغًا لحسابه">
+                        </div>
+                    `;
+                });
+                inputsContainer.innerHTML = inputsHtml;
+
+                inputsContainer.querySelectorAll('input').forEach(input => {
+                    input.addEventListener('input', calculate);
+                });
+            }
+
+            function calculate() {
+                const selectedLaw = laws[lawSelector.value];
+                const values = {};
+                let unknownVar = null;
+                let emptyFields = 0;
+
+                Object.keys(selectedLaw.vars).forEach(key => {
+                    const input = document.getElementById(`calc-${key}`);
+                    if (input.value === '') {
+                        emptyFields++;
+                        unknownVar = key;
+                    } else {
+                        values[key] = parseFloat(input.value);
+                    }
+                });
+
+                if (emptyFields !== 1) {
+                     resultContainer.style.display = 'none';
+                    return;
+                }
+                
+                let result;
+                let unit = selectedLaw.vars[unknownVar].match(/\(([^)]+)\)/)[1];
+
+                try {
+                    switch (lawSelector.value) {
+                        case 'ohm':
+                            if (unknownVar === 'V') result = values.I * values.R;
+                            if (unknownVar === 'I') result = values.V / values.R;
+                            if (unknownVar === 'R') result = values.V / values.I;
+                            break;
+                        case 'power':
+                            if (unknownVar === 'P') result = values.V * values.I;
+                            if (unknownVar === 'V') result = values.P / values.I;
+                            if (unknownVar === 'I') result = values.P / values.V;
+                            break;
+                        case 'resistance_factors':
+                            if (unknownVar === 'R') result = values.ρ * values.L / values.A;
+                            if (unknownVar === 'ρ') result = values.R * values.A / values.L;
+                            if (unknownVar === 'L') result = values.R * values.A / values.ρ;
+                            if (unknownVar === 'A') result = values.ρ * values.L / values.R;
+                            break;
+                    }
+
+                    if (isNaN(result) || !isFinite(result)) {
+                        resultText.textContent = 'مدخلات غير صحيحة';
+                    } else {
+                        resultText.textContent = `${unknownVar} = ${result.toPrecision(4)} ${unit}`;
+                    }
+                    resultContainer.style.display = 'block';
+
+                } catch (e) {
+                    resultContainer.style.display = 'none';
+                }
+            }
+            
+            lawSelector.addEventListener('change', renderCalculator);
+            renderCalculator();
+
+            // Mobile Navigation
+            document.getElementById('mobile-nav').addEventListener('change', function(e) {
+                const targetId = e.target.value;
+                if (targetId) {
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        window.scrollTo({
+                            top: targetElement.offsetTop - 70, // Offset for sticky header
+                            behavior: 'smooth'
+                        });
+                    }
+                }
+            });
+
+             // Desktop Navigation Smooth Scroll
+            document.querySelectorAll('header a').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                     const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                         window.scrollTo({
+                            top: targetElement.offsetTop - 80, 
+                            behavior: 'smooth'
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
